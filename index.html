@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sora Tool</title>
+
+<style>
+body{margin:0;background:#f2f2f2;font-family:system-ui}
+.phone{max-width:420px;margin:auto;background:#fff;min-height:100vh;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+header{text-align:center;padding:14px}
+#summary{font-weight:900;color:#b30000;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+button{border:0;border-radius:8px;padding:10px;font-weight:700;color:#fff;cursor:pointer}
+.red{background:#8b0000}
+.blue{background:#0b84ff}
+.label{text-align:center;font-weight:700;padding:10px}
+main{padding:12px}
+.search{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+td{padding:6px;font-size:14px;border-bottom:1px solid #eee}
+.actions{display:flex;flex-direction:column;gap:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ccc}
+.dot.posted{background:green}
+textarea{width:100%;height:70px;border-radius:8px;border:1px solid #ddd;padding:8px}
+.hidden{display:none}
+.hist{max-height:120px;overflow:auto;border:1px dashed #ddd;border-radius:6px;padding:6px}
+</style>
+</head>
+
+<body>
+<div class="phone">
+
+<header>
+  <div id="summary">ĐÃ ĐĂNG 0/233 SẢN PHẨM</div>
+
+  <div class="grid">
+    <button class="red" id="randomBtn">Random Sản phẩm</button>
+    <div class="label" id="currentName">Sản phẩm -</div>
+
+    <button class="blue" id="copyVideo">Copy Link Video</button>
+    <button class="blue" id="importPosted">Nhập SP đã đăng</button>
+
+    <button class="blue" id="copyCaption">Copy Caption</button>
+    <button class="blue" id="copyPosted">Copy SP đã đăng</button>
+
+    <button class="blue" id="copyShopee">Copy Link Shopee</button>
+    <button class="blue" id="toggleHistory">Lịch sử</button>
+
+    <button class="blue" id="toggleCaption">Caption/Tên SP</button>
+    <button class="blue" id="clearHistory">Xóa Lịch sử</button>
+  </div>
+</header>
+
+<main>
+  <div id="captionBox" class="hidden">
+    <textarea id="captionText" readonly></textarea>
+  </div>
+
+  <div id="historyBox" class="hidden">
+    <div class="hist" id="historyList"></div>
+  </div>
+
+  <input class="search" id="search" placeholder="Tìm theo số (#1) hoặc từ khóa">
+
+  <table>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const PRODUCTS = [{"id":1,"name":"Bộ 2 Xịt Nivea Men Deep 150ml","drive":"https://drive.google.com/file/d/1W6kkyyiqTzrm10Qy2bZsNdbFRIIEwp1r/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/3419146032"},{"id":2,"name":"Bộ 2 Xịt Nivea Men Deep 150ml","drive":"https://drive.google.com/file/d/1U3ZotxEPifxfnFNcalF_eky7rUgnOD3n/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/3419146032"},{"id":3,"name":"Bộ 2 SRM Nivea Men bùn khoáng","drive":"https://drive.google.com/file/d/1-F2DQA9JiSUo-sXKeyyGCAcynv9AZ9U7/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/7687323153"},{"id":4,"name":"Bộ 2 SRM Nivea Men bùn khoáng","drive":"https://drive.google.com/file/d/1nxS8xCbiZGq_nK7jg_OFSIv8sKAVzM4Q/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/7687323153"},{"id":5,"name":"Bộ 2 SRM Nivea Men bùn khoáng","drive":"https://drive.google.com/file/d/1bQzLIJZDdUPqB05EJU6mY-16ppiLNGU2/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/7687323153"},{"id":6,"name":"Bộ 2 SRM Nivea Men bùn khoáng","drive":"https://drive.google.com/file/d/1ugcHo6EzJkQnO8PLJRsz8dFl5ttbHyGV/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/7687323153"},{"id":7,"name":"Bộ 2 SRM Nivea Men bùn khoáng","drive":"https://drive.google.com/file/d/1E3IE9ziKR627eYXN1cf_aDsbf-VeBUfJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/7687323153"},{"id":8,"name":"Bộ 2 SRM Nivea Men bùn khoáng","drive":"https://drive.google.com/file/d/1YOkcfthobDkplav-aghtMZtdNXwjRpwS/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/7687323153"},{"id":9,"name":"KCN Laneige Radian-C 10ml (Gift)","drive":"https://drive.google.com/file/d/1Mzefe3YHLJsrQIJAMo3NdwjY0b_AWeFD/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/18304366178"},{"id":10,"name":"KCN Laneige Radian-C 10ml (Gift)","drive":"https://drive.google.com/file/d/19IzUsS6Gn-eVo8gZ-XKyfDDg1HKUxwQ9/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/18304366178"},{"id":11,"name":"KCN Laneige Radian-C 10ml (Gift)","drive":"https://drive.google.com/file/d/1dNiYsO_duscDuLIgh8TW0Ta632-0N3o9/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/18304366178"},{"id":12,"name":"KCN Laneige Radian-C 10ml (Gift)","drive":"https://drive.google.com/file/d/1pEWf_MAW1olBU0fxb1JNeOSMMaSXG876/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/18304366178"},{"id":13,"name":"KCN Laneige Radian-C 10ml (Gift)","drive":"https://drive.google.com/file/d/1w9-ntiYQbyGYjxU1XOmth-REI8YcFD_O/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/18304366178"},{"id":14,"name":"Sữa dưỡng thể Nivea Super C+ 300ml","drive":"https://drive.google.com/file/d/1A3UEjL_YPLiQTC5L_gbbyvGE6-fdHMlx/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/11092902430"},{"id":15,"name":"Sữa dưỡng thể Nivea Super C+ 300ml","drive":"https://drive.google.com/file/d/1UTPq_Z81QkOvce75Z_GABxAOS3NLGCW9/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/11092902430"},{"id":16,"name":"Sữa dưỡng thể Nivea Super C+ 300ml","drive":"https://drive.google.com/file/d/1XZm7HhbfAJ2gzZOG-hHvWC-i2T8_0eTB/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/11092902430"},{"id":17,"name":"Sữa dưỡng thể Nivea Super C+ 300ml","drive":"https://drive.google.com/file/d/14XR36NzSK1xvDGjPkpfeUiXUpavzUoKv/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/11092902430"},{"id":18,"name":"Sữa dưỡng thể Nivea Super C+ 300ml","drive":"https://drive.google.com/file/d/1vyZSL_rwrmMiAtT1TNnCkZ8zni-2Nw7O/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/11092902430"},{"id":19,"name":"Phấn nước Laneige Neo Matte kèm lõi","drive":"https://drive.google.com/file/d/1l4braV07YAR5deRcir7jZwR1fyQytXs2/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/27115052049"},{"id":20,"name":"Phấn nước Laneige Neo Matte kèm lõi","drive":"https://drive.google.com/file/d/1iUfNeIaR-YqCPxq83S2e1Aa11uEn51hT/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/27115052049"},{"id":21,"name":"Phấn nước Laneige Neo Matte kèm lõi","drive":"https://drive.google.com/file/d/1IbK3z8oDQRTFJMNKdBdh6iUs7-aA56EI/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/27115052049"},{"id":22,"name":"Phấn nước Laneige Neo Matte kèm lõi","drive":"https://drive.google.com/file/d/1pFXsaO_nmDmrLqP0GKa9UbxqXCKiUQ_e/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/27115052049"},{"id":23,"name":"Phấn nước Laneige Neo Matte kèm lõi","drive":"https://drive.google.com/file/d/102TbqdDWUeIQlGUvt4cVvm09Pa4qpKWM/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/27115052049"},{"id":24,"name":"Bộ 5 Kem dưỡng Laneige Water Bank","drive":"https://drive.google.com/file/d/1R_LOrS3PMKNm3Nw_HNpy7wSqFK4zIN7M/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/25673185437"},{"id":25,"name":"Bộ 5 Kem dưỡng Laneige Water Bank","drive":"https://drive.google.com/file/d/1I6RMb9DB_d6Kr8q0YggzD1mSw6xvk-dF/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/25673185437"},{"id":26,"name":"Bộ 5 Kem dưỡng Laneige Water Bank","drive":"https://drive.google.com/file/d/11-YXkScZ37zsO0TrUXjpzFCI6VQDKL77/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/25673185437"},{"id":27,"name":"Bộ 5 Kem dưỡng Laneige Water Bank","drive":"https://drive.google.com/file/d/1iDGx95Ulqxqiqd9ELexQdQlABW1L_61R/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/25673185437"},{"id":28,"name":"Bộ 5 Kem dưỡng Laneige Water Bank","drive":"https://drive.google.com/file/d/1497d-umhDX9uy1HUD4GSnNbhtr0cZPOg/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/25673185437"},{"id":29,"name":"Bộ 2 Lăn Nivea Vitamin C 50ml","drive":"https://drive.google.com/file/d/1_Y-irPYgRed46Xly26kTkCeWov8_QlOb/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/23823667824"},{"id":30,"name":"Bộ 2 Lăn Nivea Vitamin C 50ml","drive":"https://drive.google.com/file/d/1O6wk1tKM-fr4EM6ZUxosDBe2Koyd4dWG/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/23823667824"},{"id":31,"name":"Bộ 2 Lăn Nivea Vitamin C 50ml","drive":"https://drive.google.com/file/d/1OZ8G-A4u39U5SE0KIKoARr7Mo46XvUah/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/23823667824"},{"id":32,"name":"Bộ 2 Lăn Nivea Vitamin C 50ml","drive":"https://drive.google.com/file/d/1edY7TwZz7N-qz8bKLAJX_mb1PYjqwoNZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/23823667824"},{"id":33,"name":"Serum dưỡng thể Nivea Super C+ 170ml","drive":"https://drive.google.com/file/d/13d1JtoY-vK-gusfNqxajd6Qz78CtmtuM/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/14074352796"},{"id":34,"name":"Serum dưỡng thể Nivea Super C+ 170ml","drive":"https://drive.google.com/file/d/1FU4uVLxXrSimg7bFXc8upYxKxDxadNh9/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/14074352796"},{"id":35,"name":"Serum dưỡng thể Nivea Super C+ 170ml","drive":"https://drive.google.com/file/d/1b2LOdhi1NEy6nIw3dpvpOvu6hQHXsM5o/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/14074352796"},{"id":36,"name":"Serum dưỡng thể Nivea Super C+ 170ml","drive":"https://drive.google.com/file/d/1b9U-o3vlmKvQusdQ3ktn6rgfUE-JnVKn/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/14074352796"},{"id":37,"name":"Serum dưỡng thể Nivea Super C+ 170ml","drive":"https://drive.google.com/file/d/1KxixZ7-l63IyReP4ZBGzXGTpZPGhBW0d/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/14074352796"},{"id":38,"name":"Xịt ngăn mùi Nivea Derma Control 150ml","drive":"https://drive.google.com/file/d/10SnOe905ISF_diGjKRIiYwUZDsVxK-Jd/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/25346042659"},{"id":39,"name":"Xịt ngăn mùi Nivea Derma Control 150ml","drive":"https://drive.google.com/file/d/1t5PEVsjllytfAjkaAXhKgWjENr6ogseU/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/25346042659"},{"id":40,"name":"Xịt ngăn mùi Nivea Derma Control 150ml","drive":"https://drive.google.com/file/d/1Ie4q_jVfF4gijhPa3T6E4p4fe0YLZjAi/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/25346042659"},{"id":41,"name":"Xịt ngăn mùi Nivea Derma Control 150ml","drive":"https://drive.google.com/file/d/1f9AK_EZJRM4wmk3-Hm_oYhBAY2xtpEWK/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/25346042659"},{"id":42,"name":"Xịt ngăn mùi Nivea Derma Control 150ml","drive":"https://drive.google.com/file/d/1TUkU1Hbex5Qahr0WXUkV4_I2Cy-V0pN6/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/25346042659"},{"id":43,"name":"Set Băng đô Laneige Xanh (Gift)","drive":"https://drive.google.com/file/d/1yjCWVjEa7NIJ_Sq8Ms-YlW_DP1R7NVb5/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/50700499486"},{"id":44,"name":"Set Băng đô Laneige Xanh (Gift)","drive":"https://drive.google.com/file/d/1q5hFf2W2A2pvYPN83pD-iPobBEOZAUuQ/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/50700499486"},{"id":45,"name":"Set Băng đô Laneige Xanh (Gift)","drive":"https://drive.google.com/file/d/1f8aflgmR-_TvJlkTCpPQKyQrfY0rTNSm/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/50700499486"},{"id":46,"name":"Set Băng đô Laneige Xanh (Gift)","drive":"https://drive.google.com/file/d/1CMpMIV9eRQgCpgrbN9_ZqxsT7QbZrS21/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/50700499486"},{"id":47,"name":"Set Băng đô Laneige Xanh (Gift)","drive":"https://drive.google.com/file/d/1Xzm9ztZdwWztUkLvOmhMopb7zY6SJbJF/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/50700499486"},{"id":48,"name":"Nước hoa hồng Nivea dưỡng sáng 200ml","drive":"https://drive.google.com/file/d/1F65hmqxd-5DlnsfJxtfpJbhBYNHRDfQr/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/1077705631"},{"id":49,"name":"Nước hoa hồng Nivea dưỡng sáng 200ml","drive":"https://drive.google.com/file/d/1xgPqhejf8LIB2NoqUmZT9r0T4BSR4tTf/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/1077705631"},{"id":50,"name":"Nước hoa hồng Nivea dưỡng sáng 200ml","drive":"https://drive.google.com/file/d/1wOOEo1skuTJOc3GRGP3FL7rB4niTg7lT/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/1077705631"},{"id":51,"name":"Nước hoa hồng Nivea dưỡng sáng 200ml","drive":"https://drive.google.com/file/d/1PjpmL9nQFvmGOVxfQAQHbEjIQkBzyVGV/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/1077705631"},{"id":52,"name":"Nước hoa hồng Nivea dưỡng sáng 200ml","drive":"https://drive.google.com/file/d/1iqd5vITx3AmtzsZjePO8GaFgYjzjSmqM/view?usp=drivesdk","shopee":"https://shopee.vn/product/61922582/1077705631"},{"id":53,"name":"Kem chống nắng Laneige Radian-C 50ml","drive":"https://drive.google.com/file/d/1Tvxc_oquRckm1QXWG6v-RxLO4K6jscnM/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19003934197"},{"id":54,"name":"Kem chống nắng Laneige Radian-C 50ml","drive":"https://drive.google.com/file/d/1MBL59g4GT6D_LyTg81S-9JwDEq_n5wNF/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19003934197"},{"id":55,"name":"Kem chống nắng Laneige Radian-C 50ml","drive":"https://drive.google.com/file/d/1xssc5E5u9C9Ce7zZmD4Fe6zdO55huCBZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19003934197"},{"id":56,"name":"Kem chống nắng Laneige Radian-C 50ml","drive":"https://drive.google.com/file/d/1DWd1WqDx8qCDUFPmi8ko0lWNZVwStYcB/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19003934197"},{"id":57,"name":"Kem chống nắng Laneige Radian-C 50ml","drive":"https://drive.google.com/file/d/1nfWmQRg1s4qjIJnnHRRl55NSRLtJJkCi/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19003934197"},{"id":58,"name":"Mặt nạ ngủ Laneige Water Sleeping 70ml","drive":"https://drive.google.com/file/d/15slpGYBecXgq6OvOx7OnGcETDAAzglsd/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/41560627017"},{"id":59,"name":"Mặt nạ ngủ Laneige Water Sleeping 70ml","drive":"https://drive.google.com/file/d/1_oGEFAx9yqOpnPv8Wdt0cAHCLnsOpf-I/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/41560627017"},{"id":60,"name":"Mặt nạ ngủ Laneige Water Sleeping 70ml","drive":"https://drive.google.com/file/d/19yOwWmzXHt_IHrPCfk1MjiFYfB6wIks9/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/41560627017"},{"id":61,"name":"Mặt nạ ngủ Laneige Water Sleeping 70ml","drive":"https://drive.google.com/file/d/1Kx7mweaHaX_M5SvpyCj8tK-bgWIoS7Qh/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/41560627017"},{"id":62,"name":"Mặt nạ ngủ Laneige Water Sleeping 70ml","drive":"https://drive.google.com/file/d/1MH37p_Db1d_LmEcSqyziN9hFYGdLwBC2/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/41560627017"},{"id":63,"name":"Kem dưỡng Laneige Radian-C Cream 30ml","drive":"https://drive.google.com/file/d/1mNlfZcunXHPqN91OTd6LZVfsf7ewhNfj/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/6633324967"},{"id":64,"name":"Kem dưỡng Laneige Radian-C Cream 30ml","drive":"https://drive.google.com/file/d/1fIKCRn_TCyi9FyS5dWnJd37il76JsrND/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/6633324967"},{"id":65,"name":"Kem dưỡng Laneige Radian-C Cream 30ml","drive":"https://drive.google.com/file/d/134GBzCb-We1OhYRaxZDpULhAE1rwoTZY/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/6633324967"},{"id":66,"name":"Kem dưỡng Laneige Radian-C Cream 30ml","drive":"https://drive.google.com/file/d/1jKcc5R9XIbfyJqWy8wLnWBl7hEdYFWyE/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/6633324967"},{"id":67,"name":"Kem dưỡng Laneige Radian-C Cream 30ml","drive":"https://drive.google.com/file/d/1lAcpQBRzxo-pZnQ0hby2pcLMUBBcWgVI/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/6633324967"},{"id":68,"name":"Kem dưỡng Laneige Radian-C Cream 30ml","drive":"https://drive.google.com/file/d/1CBlfGdz_94LCW5lXCrvemyASwT6t513J/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/6633324967"},{"id":69,"name":"Serum Laneige Perfect Renew 3X 40ml","drive":"https://drive.google.com/file/d/1EfXFz6GpHABtTLFv2lB9ywjUY--QqRYF/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19669887806"},{"id":70,"name":"Serum Laneige Perfect Renew 3X 40ml","drive":"https://drive.google.com/file/d/1e5mn-g6oIb-_GzsOO_ATYfrxuing-pSL/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19669887806"},{"id":71,"name":"Serum Laneige Perfect Renew 3X 40ml","drive":"https://drive.google.com/file/d/186iHtTsY5adQqcCEo1BKKeSxf26Lwy0e/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19669887806"},{"id":72,"name":"Serum Laneige Perfect Renew 3X 40ml","drive":"https://drive.google.com/file/d/1QtaVokRm_tEgl6MPBGskDSZwQaAXiwEU/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19669887806"},{"id":73,"name":"Serum Laneige Perfect Renew 3X 40ml","drive":"https://drive.google.com/file/d/11HJhoFXnEX0nz4I4NmRWz_D7m9l01q8A/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/19669887806"},{"id":74,"name":"Mặt nạ ngủ Laneige Water Sleeping 25ml","drive":"https://drive.google.com/file/d/1ybJ6cSz9zNT3L60mh5Fgq25w-92JxqwK/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/43313932114"},{"id":75,"name":"Mặt nạ ngủ Laneige Water Sleeping 25ml","drive":"https://drive.google.com/file/d/10qz-oyM6S0OhqgEKh4nxMHmu6-nMyHqq/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/43313932114"},{"id":76,"name":"Mặt nạ ngủ Laneige Water Sleeping 25ml","drive":"https://drive.google.com/file/d/1PCconDALb_nkkGQx8gOoER66IvX2Iygk/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/43313932114"},{"id":77,"name":"Mặt nạ ngủ Laneige Water Sleeping 25ml","drive":"https://drive.google.com/file/d/1qBb34_hKeJPsODWpG1E7qrjbXn10PJDT/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/43313932114"},{"id":78,"name":"Mặt nạ ngủ Laneige Water Sleeping 25ml","drive":"https://drive.google.com/file/d/1YXxSHUrPszZmXAprVFgzz7Tix1JKmQuu/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/43313932114"},{"id":79,"name":"Mặt nạ ngủ Laneige Cica phục hồi 60ml","drive":"https://drive.google.com/file/d/19lOZXJCd1gxMBM_J7JRE9Zyw8wrl71kl/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/9704054391"},{"id":80,"name":"Mặt nạ ngủ Laneige Cica phục hồi 60ml","drive":"https://drive.google.com/file/d/16ucHaAPxdbOhAa5WFWd_IVKEI3p7ByTu/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/9704054391"},{"id":81,"name":"Mặt nạ ngủ Laneige Cica phục hồi 60ml","drive":"https://drive.google.com/file/d/1n3v9J_pf7Em1OQ1ti2SHnsNpQSwqaEBY/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/9704054391"},{"id":82,"name":"Mặt nạ ngủ Laneige Cica phục hồi 60ml","drive":"https://drive.google.com/file/d/15rGwfBcZQa1VlzyFcHj7_2Pcoi-IxXM1/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/9704054391"},{"id":83,"name":"Mặt nạ ngủ Laneige Cica phục hồi 60ml","drive":"https://drive.google.com/file/d/1VoZKdncOzNTXqHiqtWBJfBKh8hU3ApWV/view?usp=drivesdk","shopee":"https://shopee.vn/product/147191228/9704054391"},{"id":84,"name":"Tinh chất Dear Klairs Vitamin C 35ml","drive":"https://drive.google.com/file/d/1h9yASGGT2e2qQDQVTWDo2zfJQjbj_6Ye/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364895544"},{"id":85,"name":"Tinh chất Dear Klairs Vitamin C 35ml","drive":"https://drive.google.com/file/d/1ctCd7I0QHHfKLfMbG9Eccihxqn9S7w7Z/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364895544"},{"id":86,"name":"Tinh chất Dear Klairs Vitamin C 35ml","drive":"https://drive.google.com/file/d/1J_cSrVx0QLF2W0TxlpuLe1_QnhMUWK47/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364895544"},{"id":87,"name":"Tinh chất Dear Klairs Vitamin C 35ml","drive":"https://drive.google.com/file/d/1nPI9VRrFY73B68cCH94S33_0e8h3QgV9/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364895544"},{"id":88,"name":"Tinh chất Dear Klairs Vitamin C 35ml","drive":"https://drive.google.com/file/d/1IuhOMpmAPM68atFyJnwyMmXupdrryND2/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364895544"},{"id":89,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1AEQ9AzkdivYPLg_5exACP4jVRAWr2UHb/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403800575"},{"id":90,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1fW9yoeGge9XzN9PKDXCSc8h2QJD2YBwe/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403800575"},{"id":91,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/162VLDaSyk9ji5GR6rPksKVLGRJehk_4v/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403800575"},{"id":92,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1SPwrhXk20iH8973wx-0sTKHPyfeiBSp5/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403800575"},{"id":93,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1f-2xK2tTQt_VXD7qF_y8-ViyuGkqEYSy/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403800575"},{"id":94,"name":"Toner Dear Klairs Unscented 30ml","drive":"https://drive.google.com/file/d/1k_uO9J_wlVH8LO7QB3yQXeD8jLzX75VE/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/14551900343"},{"id":95,"name":"Toner Dear Klairs Unscented 30ml","drive":"https://drive.google.com/file/d/1HbT6nsmlf7J5I2B1-tsJhnYIwP0Iiuai/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/14551900343"},{"id":96,"name":"Toner Dear Klairs Unscented 30ml","drive":"https://drive.google.com/file/d/1Ta5sDdZjFReg4ZcjnYglyuqeGiFb85vs/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/14551900343"},{"id":97,"name":"Toner Dear Klairs Unscented 30ml","drive":"https://drive.google.com/file/d/12PQDrtX894SKbJTW4Ykvhi6t_PakxAOl/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/14551900343"},{"id":98,"name":"Toner Dear Klairs Unscented 30ml","drive":"https://drive.google.com/file/d/1KFMLe2cstPpBgTgbkcvCHEZJviMBk3Hn/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/14551900343"},{"id":99,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/13-bnXDLi_uXGzJtGUu1dORp7tXPrWg-O/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403778197"},{"id":100,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1w2XQ3TxCaBTTPe-m18k7M9EV1NzcpsEQ/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403778197"},{"id":101,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1TaXXh89YoVRJNBZCGcxIezKlEfVs-N8s/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403778197"},{"id":102,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1MLpMIbkZvCi1_DndcL8Shs0ixXS1qG6w/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403778197"},{"id":103,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1m3bF9SjXPje_M6rgHPLwPcs-j6bkpHb5/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403778197"},{"id":104,"name":"Kem dưỡng Dear Klairs Midnight Blue 30g","drive":"https://drive.google.com/file/d/1xwWMgmR2UyQLZUUas85ZptYggzVBWLJb/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/6146666478"},{"id":105,"name":"Kem dưỡng Dear Klairs Midnight Blue 30g","drive":"https://drive.google.com/file/d/1BGBHyhHmDMQCycmhEJm3GG8SdxKNdrRC/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/6146666478"},{"id":106,"name":"Kem dưỡng Dear Klairs Midnight Blue 30g","drive":"https://drive.google.com/file/d/1jMk66XOpv-_Ldap6dhZzQOMzVwWCmN4e/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/6146666478"},{"id":107,"name":"Kem dưỡng Dear Klairs Midnight Blue 30g","drive":"https://drive.google.com/file/d/1NZ_2zVC1SxKZ5venHD8oC8zjvSMhVEUm/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/6146666478"},{"id":108,"name":"Kem dưỡng Dear Klairs Midnight Blue 30g","drive":"https://drive.google.com/file/d/1EIjSg-kIJThnesDXYfGyHiv7pwwn0qd_/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/6146666478"},{"id":109,"name":"Mặt nạ ngủ Dear Klairs Vitamin E 90g","drive":"https://drive.google.com/file/d/1Z-u3G2Xtk0NxHq--Np8zTpMzGg7-NKLh/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364842951"},{"id":110,"name":"Mặt nạ ngủ Dear Klairs Vitamin E 90g","drive":"https://drive.google.com/file/d/1yRGyfG1SWhC6RUc5Jwt7rRwySMYJe6e9/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364842951"},{"id":111,"name":"Mặt nạ ngủ Dear Klairs Vitamin E 90g","drive":"https://drive.google.com/file/d/1sHTnsaJJEFp9neoRkc-UpKN4bjyMoQRW/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364842951"},{"id":112,"name":"Mặt nạ ngủ Dear Klairs Vitamin E 90g","drive":"https://drive.google.com/file/d/1ZUTcfUeX7GlKSSvWfEFwjGAm8svk1PI0/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364842951"},{"id":113,"name":"Mặt nạ ngủ Dear Klairs Vitamin E 90g","drive":"https://drive.google.com/file/d/1OOtDqVFINRupGs-KyoQochSpoUCWHbIq/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364842951"},{"id":114,"name":"Mặt nạ giấy Dear Klairs Midnight Blue","drive":"https://drive.google.com/file/d/1FBt4Ztq9aPqMk0l3-WJTNxOd5-0gCVe2/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364865291"},{"id":115,"name":"Mặt nạ giấy Dear Klairs Midnight Blue","drive":"https://drive.google.com/file/d/1UDMDp_tQIWFlzdxZeTDNsbbDIv2UbZAD/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364865291"},{"id":116,"name":"Mặt nạ giấy Dear Klairs Midnight Blue","drive":"https://drive.google.com/file/d/1h-wLHWumnHRdJliNrd0sMsF6Qj1pqO6y/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364865291"},{"id":117,"name":"Mặt nạ giấy Dear Klairs Midnight Blue","drive":"https://drive.google.com/file/d/1Yu3-gQDPABN3O3xPthCOFOyfEU53KZwi/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364865291"},{"id":118,"name":"Mặt nạ giấy Dear Klairs Midnight Blue","drive":"https://drive.google.com/file/d/1am0FS5Xs6cM08gm6565WHkzaFALM7Eq-/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2364865291"},{"id":119,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/13Zk1gJqnwEw_Co8wOLdoBxOuaLUlgCxC/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/41472198333"},{"id":120,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1LEiRfVuVcHC1N0tnMB34qOyF5o-sYqS5/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/41472198333"},{"id":121,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1Gq5QfelixHYPPUGsKLHc5NKPtLyeQiV5/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/41472198333"},{"id":122,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1YVxu_Hx4QAfGbzXpxHhPkwQV6iHBa5_Q/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/41472198333"},{"id":123,"name":"Toner Dear Klairs Supple Preparation 180ml","drive":"https://drive.google.com/file/d/1GWo-w726JKyZuC8Z3_XBWaRVVwSf_r_q/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/41472198333"},{"id":124,"name":"Combo 2 Toner Dear Klairs Unscented 180ml","drive":"https://drive.google.com/file/d/11m7G0pVr9A98kFlKGW1cI-DsCx3HIMPl/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/20130645835"},{"id":125,"name":"Combo 2 Toner Dear Klairs Unscented 180ml","drive":"https://drive.google.com/file/d/1jy9GB-xO5kNMxIoRsDOHXGX9ga2O7SB7/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/20130645835"},{"id":126,"name":"Combo 2 Toner Dear Klairs Unscented 180ml","drive":"https://drive.google.com/file/d/1_DXLiw5BVjdI49wzoRWmFrMlkXC2ebA6/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/20130645835"},{"id":127,"name":"Combo 2 Toner Dear Klairs Unscented 180ml","drive":"https://drive.google.com/file/d/1N5NBVWWcXA_SoC6dfHa46me4_f3xg3O6/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/20130645835"},{"id":128,"name":"Combo 2 Toner Dear Klairs Unscented 180ml","drive":"https://drive.google.com/file/d/1IqeqxUa0vGRjLEtcHosntSTfRc_cVYZe/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/20130645835"},{"id":129,"name":"SRM Dear Klairs Gentle Black 140ml","drive":"https://drive.google.com/file/d/15QLepFn2XNVF15qA_1buk83fJEbEHJn9/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/17121716250"},{"id":130,"name":"SRM Dear Klairs Gentle Black 140ml","drive":"https://drive.google.com/file/d/1nnHnOKK2L9eIa3NZaF7z1e7jKBcOc2DH/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/17121716250"},{"id":131,"name":"SRM Dear Klairs Gentle Black 140ml","drive":"https://drive.google.com/file/d/1Oyjc-pOicySyUKEPVBzokB9KzDtd9PKq/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/17121716250"},{"id":132,"name":"SRM Dear Klairs Gentle Black 140ml","drive":"https://drive.google.com/file/d/1gd_FPLiXwgu95iFsNpMJPtDT67oDCwWv/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/17121716250"},{"id":133,"name":"SRM Dear Klairs Gentle Black 140ml","drive":"https://drive.google.com/file/d/1Hl9cYYjfJuSuDbyymoJB3tKUNOmUxX4m/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/17121716250"},{"id":134,"name":"SRM tạo bọt Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1EaVmozOhNCrWer_37d4_5hOVavDVmLUk/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403808624"},{"id":135,"name":"SRM tạo bọt Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1Kwx8vKTGwK6RoCL8iUcGdhXEy_ASfhSj/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403808624"},{"id":136,"name":"SRM tạo bọt Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1L76zp5cHHJn-Ka59CbNsukfRNGxEGnQZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403808624"},{"id":137,"name":"SRM tạo bọt Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1v3bWmv0vq9loV61s53tTS9kwMbHXYgy-/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/2403808624"},{"id":138,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1iCOLue5ATfoS3jm2b7nBvzMTEkqOv-s-/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25025894795"},{"id":139,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1iu84t7-Ye1HIlJt1umxQpWNXtLibJfJw/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25025894795"},{"id":140,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1-q-PWhVJdR1dFFr1VL3WE5MmVqSD4PDi/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25025894795"},{"id":141,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1LfYFheqOPFdOClMP9dn9EbuUcikfygX2/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25025894795"},{"id":142,"name":"Kem dưỡng Dear Klairs Midnight Blue 60g","drive":"https://drive.google.com/file/d/1w8vyEjxocHb6tbZ12RqAiK38x0AnYw0B/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25025894795"},{"id":143,"name":"Toner Dear Klairs Unscented 300ml","drive":"https://drive.google.com/file/d/1PECZkY2dtDdvyWbFOPPOFXNMvGer6K1M/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/26993069778"},{"id":144,"name":"Toner Dear Klairs Unscented 300ml","drive":"https://drive.google.com/file/d/1TYCIQqkMcGEhPy79eStdFbAjH1ndNE1Y/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/26993069778"},{"id":145,"name":"Toner Dear Klairs Unscented 300ml","drive":"https://drive.google.com/file/d/1cVfaMMFSbDVTOFhSPnBHB7h9aoOC55lZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/26993069778"},{"id":146,"name":"Toner Dear Klairs Unscented 300ml","drive":"https://drive.google.com/file/d/1RLIuYvjIh3imJ_4YC9LmbNQAc5ia8r8i/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/26993069778"},{"id":147,"name":"Toner Dear Klairs Unscented 300ml","drive":"https://drive.google.com/file/d/1QPmXvp07pW3TMteDsnZOlBzoAkcdr-YZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/26993069778"},{"id":148,"name":"SRM Dear Klairs Vitamin Mask 150ml","drive":"https://drive.google.com/file/d/1LCCy7EKy_-7V08qkJG0kvl3BmXIZwYgj/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/40318672178"},{"id":149,"name":"SRM Dear Klairs Vitamin Mask 150ml","drive":"https://drive.google.com/file/d/1Q0aJ59xzVZp2Ez9HV-kIckye9sLPNb8H/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/40318672178"},{"id":150,"name":"SRM Dear Klairs Vitamin Mask 150ml","drive":"https://drive.google.com/file/d/13y9rKbQo1fQzInjoZ3lq56PczksUcLxt/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/40318672178"},{"id":151,"name":"SRM Dear Klairs Vitamin Mask 150ml","drive":"https://drive.google.com/file/d/1MOceAUWKJouENX5cbAeAJsJ1HgbKXVm0/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/40318672178"},{"id":152,"name":"SRM Dear Klairs Vitamin Mask 150ml","drive":"https://drive.google.com/file/d/1i8X4F0x4Al_Cx4GD_XDqrefCSszcXlS4/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/40318672178"},{"id":153,"name":"Combo 5 Mặt nạ Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1qc_EJWLwYXx5tNzBmZ-hitx2zlZvtZtJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25600230001"},{"id":154,"name":"Combo 5 Mặt nạ Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1O8NJAqQbLxjCnjvUENjML0G8-PVi-KPp/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25600230001"},{"id":155,"name":"Combo 5 Mặt nạ Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1XXx7QFYDNzCDPeURDMqXmQJXlu4De3Yr/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25600230001"},{"id":156,"name":"Combo 5 Mặt nạ Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1esDD8Uddks1uSTwC0X1XpoZopPtcXzM3/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25600230001"},{"id":157,"name":"Combo 5 Mặt nạ Dear Klairs Rich Moist","drive":"https://drive.google.com/file/d/1WcFwSlPEv3MmXIsOR-SXa76tlcBy-8ec/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/25600230001"},{"id":158,"name":"Combo 2 Toner Dear Klairs 180ml","drive":"https://drive.google.com/file/d/1QgAxqH1Wxi2xqoPtBB8q0l66JvtKByV5/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/16269963924"},{"id":159,"name":"Combo 2 Toner Dear Klairs 180ml","drive":"https://drive.google.com/file/d/1oztX2homOREonVYlqoLfMNGc7EB4OY7h/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/16269963924"},{"id":160,"name":"Combo 2 Toner Dear Klairs 180ml","drive":"https://drive.google.com/file/d/1oe9CzcxrivQgVj_-Zm8uZvR9qzLMLHtJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/16269963924"},{"id":161,"name":"Combo 2 Toner Dear Klairs 180ml","drive":"https://drive.google.com/file/d/1fjjXk4HGUBOz-BRK8AVQiaeuMby09zGg/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/16269963924"},{"id":162,"name":"Combo 2 Toner Dear Klairs 180ml","drive":"https://drive.google.com/file/d/1YjVDorEDv0gAbS6TFRroYxIWYgIRSqv6/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/16269963924"},{"id":163,"name":"Combo 5 mặt nạ Dear Klairs Calming","drive":"https://drive.google.com/file/d/1F0zIGhlS-2Un7cX8NlbbjUU5G2KYcK5v/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/23356659541"},{"id":164,"name":"Combo 5 mặt nạ Dear Klairs Calming","drive":"https://drive.google.com/file/d/1F_V-2liaeCydNWwju8r_y63Zydu4vIc-/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/23356659541"},{"id":165,"name":"Combo 5 mặt nạ Dear Klairs Calming","drive":"https://drive.google.com/file/d/1LKV0fOeAXoXrAb64t8s6EtdhlAN5Nwws/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/23356659541"},{"id":166,"name":"Combo 5 mặt nạ Dear Klairs Calming","drive":"https://drive.google.com/file/d/1l-iEVowxKftAMiNxL_pAgKwQ_acZ0uGn/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/23356659541"},{"id":167,"name":"Combo 5 mặt nạ Dear Klairs Calming","drive":"https://drive.google.com/file/d/1r2z3WMfkhvg2GOuR7OEoH5_pwa4dw1GD/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/23356659541"},{"id":168,"name":"Sữa rửa mặt Dear Klairs Vitamin 150ml","drive":"https://drive.google.com/file/d/19eBzCPf_GfUUzSs--Ex6g_6OCp6gmJ0y/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/28243125104"},{"id":169,"name":"Sữa rửa mặt Dear Klairs Vitamin 150ml","drive":"https://drive.google.com/file/d/1LYWjkR3Z2BQeM-ZlhBttnldxtp7glFKl/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/28243125104"},{"id":170,"name":"Sữa rửa mặt Dear Klairs Vitamin 150ml","drive":"https://drive.google.com/file/d/1iryz0RuJUg70ESUGNKDOYI50ZC714xFo/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/28243125104"},{"id":171,"name":"Toner Dear Klairs Vitamin Essence 180ml","drive":"https://drive.google.com/file/d/1Y2Fw316TiIlC7G8sshDob_PnQuVUmhN6/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/56900365250"},{"id":172,"name":"Toner Dear Klairs Vitamin Essence 180ml","drive":"https://drive.google.com/file/d/1m6m7osQFgAC66aP57-yTgC23IGlYuM3F/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/56900365250"},{"id":173,"name":"Toner Dear Klairs Vitamin Essence 180ml","drive":"https://drive.google.com/file/d/1lobhn7wBcImJuMnl0pvYn4yhUh3Czp5b/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/56900365250"},{"id":174,"name":"Toner Dear Klairs Vitamin Essence 180ml","drive":"https://drive.google.com/file/d/1RjB4V3OOtsk_E9JNuk6PyFH7rZ8Nes8c/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/56900365250"},{"id":175,"name":"Toner Dear Klairs Vitamin Essence 180ml","drive":"https://drive.google.com/file/d/1AN4vSEWF44kucWW4LTPrWjQzvISFTejL/view?usp=drivesdk","shopee":"https://shopee.vn/product/158647903/56900365250"},{"id":176,"name":"Nhỏ mắt V.Rohto Mineral Tear 13ml","drive":"https://drive.google.com/file/d/1GMWcwEU-RDPBw6s_-fvQ4wrL2c0Gvcsp/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25579347936"},{"id":177,"name":"Nhỏ mắt V.Rohto Mineral Tear 13ml","drive":"https://drive.google.com/file/d/1WmtL410rvsZju8CJzBJ76BDuCtloIhFm/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25579347936"},{"id":178,"name":"Nhỏ mắt V.Rohto Mineral Tear 13ml","drive":"https://drive.google.com/file/d/1jm0sIElO7jhSxJgZ41bO4fHvUe8lXhII/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25579347936"},{"id":179,"name":"Nhỏ mắt V.Rohto Mineral Tear 13ml","drive":"https://drive.google.com/file/d/1hWev9yTrmBQ2opz-qQ-1GbR9chsvrKAh/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25579347936"},{"id":180,"name":"Nhỏ mắt V.Rohto Mineral Tear 13ml","drive":"https://drive.google.com/file/d/1BNwXiVyDbr-K3lSec_PBGYZlOj2o244H/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25579347936"},{"id":181,"name":"Sữa rửa mặt nam Oxy Oil Acne 100g","drive":"https://drive.google.com/file/d/1P_65dZeNVPsT1gPe_PwaivReFbiZqMRR/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29608413327"},{"id":182,"name":"Sữa rửa mặt nam Oxy Oil Acne 100g","drive":"https://drive.google.com/file/d/1Hb-vcTppMUFp3ktwUFeuqjAQM2fI0MM2/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29608413327"},{"id":183,"name":"Sữa rửa mặt nam Oxy Oil Acne 100g","drive":"https://drive.google.com/file/d/1nSB0vQpE2HoyMI2ZgyIhONEP08kCwxDs/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29608413327"},{"id":184,"name":"Sữa rửa mặt nam Oxy Oil Acne 100g","drive":"https://drive.google.com/file/d/1pKD4Spjp_8cJZkZn1cREVm6MBqouEgpj/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29608413327"},{"id":185,"name":"Son tint bóng Lemonade Mirror Mirror 4g","drive":"https://drive.google.com/file/d/1m5WZuHe1-thiKpjoKSBl34Ay9vnWUMSH/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/19191280303"},{"id":186,"name":"Son tint bóng Lemonade Mirror Mirror 4g","drive":"https://drive.google.com/file/d/1xrc5t5msxOCEE8Ut4KjaXhdC3oDIiCB9/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/19191280303"},{"id":187,"name":"Son tint bóng Lemonade Mirror Mirror 4g","drive":"https://drive.google.com/file/d/1A5BD0YwFxvUCCkvhZqQsGbWYn5pD4qYx/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/19191280303"},{"id":188,"name":"Phấn nước Lemonade SuperMatte Cushion 15g","drive":"https://drive.google.com/file/d/1RajuLI__ewJAea_c-RZ7L-c-CjuUYayG/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/28258077969"},{"id":189,"name":"Phấn nước Lemonade Supermatte Cushion 15g","drive":"https://drive.google.com/file/d/1eqrHiRmoN545BJBC2FMLCbgYulf-iJ4w/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/12222027333"},{"id":190,"name":"Phấn nước Lemonade Supermatte Cushion 15g","drive":"https://drive.google.com/file/d/15kh5OwV1asMgL-TMllQL8bs9N2_eP9Vn/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/12222027333"},{"id":191,"name":"Kẻ mắt Lemonade SuperNatural Eyeliner 1g","drive":"https://drive.google.com/file/d/1bKdlX3ZtlPaitGk5aTsvawihmq-9475h/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/3960627432"},{"id":192,"name":"Kẻ mắt Lemonade SuperNatural Eyeliner 1g","drive":"https://drive.google.com/file/d/1YttOseVDFvKCJEtPS6g1F-QwdOAhoS-J/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/3960627432"},{"id":193,"name":"Kẻ mắt Lemonade SuperNatural Eyeliner 1g","drive":"https://drive.google.com/file/d/1fEdeczzv4-NRl9ilJpVg4qZLAwWyFsAt/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/3960627432"},{"id":194,"name":"Má hồng Lemonade Blush Cushion 8g","drive":"https://drive.google.com/file/d/1GL9AyZsO4GY_ayHDY50fJ0uaMA-rUYCg/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/25787947915"},{"id":195,"name":"Má hồng Lemonade Blush Cushion 8g","drive":"https://drive.google.com/file/d/10hNeH11pfpMs-amTbgMWNJWcx6eBBcZa/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/25787947915"},{"id":196,"name":"Má hồng Lemonade Blush Cushion 8g","drive":"https://drive.google.com/file/d/1sQqRfJGeQClYBmkXxerXvRgDcJexZqDv/view?usp=drivesdk","shopee":"https://shopee.vn/product/99553806/25787947915"},{"id":197,"name":"Sữa rửa mặt nam Oxy Deep Wash 100g","drive":"https://drive.google.com/file/d/1ZGtByEIDwmzYxPtLIAzs-NF4mPDhZDjK/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/2410343316"},{"id":198,"name":"Sữa rửa mặt nam Oxy Deep Wash 100g","drive":"https://drive.google.com/file/d/1ZSnUyhevu1sRIiL3c3OF-N8aEIiIfK6I/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/2410343316"},{"id":199,"name":"Sữa rửa mặt nam Oxy Deep Wash 100g","drive":"https://drive.google.com/file/d/19TGhpWx25BJZtkwXxn095mo_mqUWmpCc/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/2410343316"},{"id":200,"name":"Xịt chống muỗi Remos Lavender 150ml","drive":"https://drive.google.com/file/d/161YlBA1qUvLzKuBsgaGMgeNsSM2B3ui1/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/22546666824"},{"id":201,"name":"Xịt chống muỗi Remos Lavender 150ml","drive":"https://drive.google.com/file/d/1wkEmWXHI4zauumcWR741RP6oYBKR1eir/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/22546666824"},{"id":202,"name":"Xịt chống muỗi Remos Lavender 150ml","drive":"https://drive.google.com/file/d/1CJCAa4BGZyDAz2nmEtgAff-vYGvV5LUW/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/22546666824"},{"id":203,"name":"Lăn khử mùi Vichy 72H 50ml","drive":"https://drive.google.com/file/d/1aRQj5At9FioTX6r1WFFg1FVYwBo3rLVt/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/951008253"},{"id":204,"name":"Lăn khử mùi Vichy 72H 50ml","drive":"https://drive.google.com/file/d/1f0aOOIOrEYFB1m1Z60EGPrIkQyLbExVT/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/951008253"},{"id":205,"name":"Lăn khử mùi Vichy 72H 50ml","drive":"https://drive.google.com/file/d/1C0b2yKXfA_v0ng-HQTnCPNuyzkqHOwgh/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/951008253"},{"id":206,"name":"Lăn khử mùi Vichy 72H 50ml","drive":"https://drive.google.com/file/d/1120DYkW6deMHIz3PjvsZDLJaq_iaqyxy/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/951008253"},{"id":207,"name":"Xịt chống muỗi Remos Khuynh diệp 150ml","drive":"https://drive.google.com/file/d/182xRl3Qg21rkSPvFysm5WKxoIvjvhjuR/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25700326267"},{"id":208,"name":"Xịt chống muỗi Remos Khuynh diệp 150ml","drive":"https://drive.google.com/file/d/18JVbKNKQewke5dMdDNA4eKuHdGXxDWmt/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25700326267"},{"id":209,"name":"Xịt chống muỗi Remos Khuynh diệp 150ml","drive":"https://drive.google.com/file/d/1oXAHYVrDEXHpvGPyIKCV9U04XDBDbNoW/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25700326267"},{"id":210,"name":"Xịt chống muỗi Remos Khuynh diệp 150ml","drive":"https://drive.google.com/file/d/1sKL0dVkfQFqbU7F-vaLwkSxn0ns6N6xe/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/25700326267"},{"id":211,"name":"Máy sấy tóc ion âm Halio Hypersonic","drive":"https://drive.google.com/file/d/122pqngo2A6VwftYmH_Zvn5O9hS5LmDTt/view?usp=drivesdk","shopee":"https://shopee.vn/product/88052476/24124357186"},{"id":212,"name":"Máy sấy tóc ion âm Halio Hypersonic","drive":"https://drive.google.com/file/d/1DDa16cXi-kQInlNYFNGGv46dOMq_GRxi/view?usp=drivesdk","shopee":"https://shopee.vn/product/88052476/24124357186"},{"id":213,"name":"Serum Vichy B3 sáng da 30ml","drive":"https://drive.google.com/file/d/1o2ad3FrRSN7xwcE5EpHTyksKhx8ddI40/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/12762053346"},{"id":214,"name":"Serum Vichy B3 sáng da 30ml","drive":"https://drive.google.com/file/d/1XhYQH3wiDV4P_qKbfsSUPOUH-FLJVBsy/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/12762053346"},{"id":215,"name":"Serum Vichy B3 sáng da 30ml","drive":"https://drive.google.com/file/d/15uynS0oSN90KwpQ6O0vvGGLbCe8-luWT/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/12762053346"},{"id":216,"name":"Xịt chống muỗi Remos Sả chanh 150ml","drive":"https://drive.google.com/file/d/1S9sjyVuXDQPAKboWcqqSf7fB3IfQfJo3/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/23372158791"},{"id":217,"name":"Xịt chống muỗi Remos Sả chanh 150ml","drive":"https://drive.google.com/file/d/1kMleJXc3stSkfQZX-DDWH6uILE6pqHsM/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/23372158791"},{"id":218,"name":"Kem chống muỗi Remos Lavender 70g","drive":"https://drive.google.com/file/d/15MEhSDb2JUA2xKav-oAsPAtpBZsUFv5l/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/1021703196"},{"id":219,"name":"Kem chống muỗi Remos Lavender 70g","drive":"https://drive.google.com/file/d/1dNZkVyolsGQHsY4SZW2TU1qf2Vs7t3JB/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/1021703196"},{"id":220,"name":"Kem chống muỗi Remos Lavender 70g","drive":"https://drive.google.com/file/d/1a2Lf-NehqAn3nUd6cok4gCmpuVa9eg8D/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/1021703196"},{"id":221,"name":"Bộ 2 dầu gội Vichy Dercos 200ml","drive":"https://drive.google.com/file/d/1OJzFGtGz08barq0JoUBl1gK6XwAzAQn8/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/25052110146"},{"id":222,"name":"Bộ 2 dầu gội Vichy Dercos 200ml","drive":"https://drive.google.com/file/d/1s31aDfXlMQcGZyOljwkuS7-EZ91Tco5J/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/25052110146"},{"id":223,"name":"Bộ 2 dầu gội Vichy Dercos 200ml","drive":"https://drive.google.com/file/d/1B47hpzMNcJUwzlTnV8oi3gpplwtsRaGJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/25052110146"},{"id":224,"name":"Bộ 2 dầu gội Vichy Dercos 200ml","drive":"https://drive.google.com/file/d/1f89ELL4jmnBWxSeSw49sw8fpEyFXaozo/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/25052110146"},{"id":225,"name":"Combo 2 nhỏ mắt V.Rohto DryEye 13ml","drive":"https://drive.google.com/file/d/1r47owZwLoUaCGGjx19OIfFW91JtvVod6/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29234249763"},{"id":226,"name":"Combo 2 nhỏ mắt V.Rohto DryEye 13ml","drive":"https://drive.google.com/file/d/1HUNp0iNBTCAC_kEVnYQJ8kgA_CeLMZIe/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29234249763"},{"id":227,"name":"Combo 2 nhỏ mắt V.Rohto DryEye 13ml","drive":"https://drive.google.com/file/d/1vDT4xt4O5fYjjmPDTIB8KQqqYsVKjgKk/view?usp=drivesdk","shopee":"https://shopee.vn/product/59597911/29234249763"},{"id":228,"name":"Sữa rửa mặt Vichy Normaderm 200ml","drive":"https://drive.google.com/file/d/19kknqS_kDMbS6CCi8xzETxnLKEiyAsVj/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/2596989745"},{"id":229,"name":"Sữa rửa mặt Vichy Normaderm 200ml","drive":"https://drive.google.com/file/d/1UjaKtKf1Rt6rDFLCroag-Cm3eMA1UnFt/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/2596989745"},{"id":230,"name":"Sữa rửa mặt Vichy Normaderm 200ml","drive":"https://drive.google.com/file/d/1iDgCCJXFiHObYEIj-suRJdcqaM0zfpte/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/2596989745"},{"id":231,"name":"Sữa rửa mặt Vichy Normaderm 200ml","drive":"https://drive.google.com/file/d/18BvsnKYXdLekq6DkrgmGgbcPzswb0IdB/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/2596989745"},{"id":232,"name":"Sữa rửa mặt Vichy Normaderm 200ml","drive":"https://drive.google.com/file/d/1sB9x7xDHL1XZzd9hRfDHiW15HFaqjk7N/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/2596989745"},{"id":233,"name":"Xịt khoáng Vichy 150ml","drive":"https://drive.google.com/file/d/1cWjei393QKg7uJWftLnDxf7Evsn6WVN8/view?usp=drivesdk","shopee":"https://shopee.vn/product/37147137/578320559"}];
+let posted = JSON.parse(localStorage.getItem('posted')||'{}');
+let history = JSON.parse(localStorage.getItem('history')||'[]');
+let current = null;
+
+/* ================= CAPTION GENERATOR ================= */
+const captionTemplates = [
+  "Săn sale chính hãng {name} giá tốt",
+  "Deal hời cực sốc {name} chính hãng",
+  "Giá rẻ bất ngờ cho {name} chính hãng",
+  "Giảm sâu số lượng có hạn {name}",
+  "Đừng bỏ lỡ {name} giá cực hời",
+  "Siêu ưu đãi {name} chính hãng hôm nay",
+  "Mua ngay {name} với giá siêu rẻ",
+  "Sản phẩm hot {name} giảm mạnh",
+  "Giá sốc hôm nay cho {name}",
+  "Mua liền tay {name} giá ưu đãi",
+  "Flash sale cực khủng cho {name} chính hãng",
+"Nhanh tay chốt đơn {name} siêu ưu đãi",
+"Mua {name} hôm nay – nhận giá hời liền tay",
+"Cơ hội vàng săn {name} chính hãng giá rẻ",
+"Chớp ngay deal ngon cho {name}",
+"Giảm sốc cực sâu {name} chính hãng hôm nay",
+"Hàng hot {name} đang giảm giá cực mạnh",
+"Đặt nhanh kẻo lỡ {name} giá tốt nhất",
+"Săn ngay {name} chính hãng – deal cực hời",
+"Giá hủy diệt cho {name} chỉ hôm nay",
+"Cực phẩm {name} chính hãng giảm đến 50%",
+"Đại tiệc sale – {name} giá rẻ không tưởng",
+"Sắm liền {name} – ưu đãi đang chờ",
+"Đặc biệt hôm nay: {name} chính hãng siêu sale",
+"Siêu phẩm {name} giá tốt nhất thị trường",
+"Chỉ hôm nay: săn {name} giá sốc không giới hạn",
+"Giảm giá cực đỉnh – {name} chính hãng chờ bạn",
+"Deal ngon bất ngờ cho {name} siêu hot",
+"Cơ hội hiếm có – {name} giá giảm cực sâu",
+"Săn ngay {name} chính hãng – giá mềm bất ngờ",
+"Bắt trend liền tay với {name} chính hãng",
+"Giá ưu đãi đặc biệt cho tín đồ săn sale {name}",
+"Giảm sâu chưa từng có – {name} chờ bạn rinh",
+"Deal ngon khó cưỡng cho {name} chính hãng",
+"Thời điểm vàng để mua {name} giá rẻ",
+"Săn ngay {name} chính hãng – càng mua càng lời",
+"Mở bán cực hot – {name} giảm giá khủng",
+"Không thể tin nổi – {name} giá thấp kỷ lục",
+"Giảm giá cực đại – cơ hội sở hữu {name}",
+"Nhanh tay đặt {name} – ưu đãi giới hạn",
+"Mua {name} hôm nay, nhận quà liền tay",
+"Ưu đãi bùng nổ cho {name} chính hãng",
+"Săn deal nửa giá cho {name} – chỉ hôm nay",
+"Giảm mạnh mừng sale – {name} giá quá hời",
+"Hàng hot {name} – giá chỉ bằng nửa thị trường",
+"Cơ hội cuối cùng sở hữu {name} giá siêu hời",
+"Siêu sale chính hãng {name} – săn ngay kẻo lỡ",
+"Giá tụt sàn cho {name} chính hãng cực chất",
+"Giảm ngay hôm nay – {name} chính hãng giá mềm",
+"Mua {name} bây giờ – nhận ưu đãi khủng liền tay",
+"Chỉ hôm nay: {name} giảm giá cực hấp dẫn",
+"Đừng chần chừ – {name} đang sale cực khủng",
+"Ưu đãi khủng nhất tháng cho {name} chính hãng",
+"Giá giảm chạm đáy – {name} hot nhất hôm nay",
+"Săn deal {name} nhanh tay kẻo hết hàng",
+"Giảm giá khủng – cơ hội sở hữu {name} chính hãng",
+"Hàng xịn {name} giá rẻ bất ngờ, mua ngay!",
+"Chớp cơ hội – {name} chính hãng đang đại hạ giá",
+"Mua liền tay {name}, ưu đãi khủng chờ bạn",
+"Giảm giá chưa từng thấy cho {name}",
+"Deal cực chất – {name} giá siêu ưu đãi",
+"Cực phẩm {name} – giá chỉ bằng 1/2 hôm nay",
+"Nhanh tay rước {name} – giá giảm cực mạnh",
+"Hạ giá toàn sàn – {name} chính hãng giảm sâu",
+"Không thể bỏ qua: {name} đang sale cháy hàng",
+"Giảm giá cực sốc, săn ngay {name} chính hãng",
+"Hàng hot {name} chính hãng, mua sớm lời to",
+"Đặt ngay {name} – deal ngon đang đợi",
+"Cực kỳ hấp dẫn – {name} giá thấp chưa từng",
+"Siêu khuyến mãi {name}, giá chỉ hôm nay thôi!",
+"Giá cực mềm cho {name} – săn ngay kẻo lỡ!",
+"Mua {name} hôm nay, tiết kiệm liền tay",
+"Hàng chính hãng {name} – deal ngon đang đợi",
+"Siêu deal nổ tung – {name} giảm giá ngập tràn",
+"Không mua hôm nay là tiếc – {name} giá rẻ bất ngờ",
+"Cơn mưa ưu đãi đổ bộ – {name} chính hãng giảm mạnh",
+"Deal cực hot – {name} chính hãng giá cực rẻ",
+"Thời gian có hạn – nhanh tay đặt {name}",
+"Săn sale sập sàn với {name} chính hãng",
+"Độc quyền hôm nay – {name} giảm giá siêu sâu",
+"Hàng hot giảm giá – {name} chính hãng giá hời",
+"Giá giảm cực mạnh – mua {name} càng sớm càng lời",
+"Rinh liền tay {name} chính hãng – siêu ưu đãi đang chờ",
+"Cơ hội có một không hai – {name} giảm khủng",
+"Giảm giá cực hot cho fan của {name}",
+"Mở sale toàn sàn – {name} chính hãng giá cực thấp",
+"Giá rẻ bất ngờ, {name} chính hãng chờ bạn săn",
+"Đặt nhanh – {name} chính hãng đang giảm cực sốc",
+"Siêu ưu đãi chỉ 24h – {name} giá hời khó tin",
+"Hàng hot nhất tuần – {name} chính hãng giảm sâu bất ngờ",
+"Săn giá hời cho {name} – cơ hội chỉ có hôm nay",
+"Chốt đơn nhanh tay, {name} đang giảm cực khủng",
+"Giá rẻ đến khó tin – {name} chính hãng đang hot",
+"Ưu đãi cực lớn – {name} chính hãng chờ bạn rước",
+"Deal khủng bất ngờ – {name} sale toàn sàn",
+"Hàng xịn {name} – mua ngay kẻo lỡ cơ hội",
+"Giảm sâu chạm đáy – {name} giá quá hời",
+"Đặt {name} ngay hôm nay, hưởng ưu đãi sốc",
+"Sản phẩm {name} đang giảm giá cực kỳ hấp dẫn",
+"Siêu sale chính hãng – {name} giá rẻ hết nấc",
+"Nhanh tay kẻo hết – {name} đang cháy hàng",
+"Giảm khủng chưa từng có – {name} hot trend 2025",
+"Deal cực hời – {name} chính hãng giá siêu tốt",
+"Giảm giá ngập tràn – {name} chính hãng đồng loạt sale",
+"Giá hời bất ngờ cho fan trung thành của {name}",
+"Mua {name} hôm nay – tiết kiệm cực lớn",
+"Ưu đãi có hạn – {name} giá tốt nhất trong năm",
+"Cực deal đang chờ – {name} giảm giá siêu sâu",
+"Cập bến kho sale – {name} chính hãng giá cực sốc",
+"Mở bát tháng mới với {name} – giá ưu đãi siêu ngon",
+"Chốt deal liền tay – {name} giá mềm chưa từng thấy",
+"Cực phẩm {name} chính hãng – giảm sâu tới bến",
+"Giá ưu đãi chạm sàn – {name} hot nhất hôm nay",
+"Sắm ngay {name}, nhận deal cực lời",
+"Đừng ngó lơ – {name} chính hãng đang giảm cực mạnh",
+"Mua {name} chính hãng hôm nay – giá giảm tới đáy",
+"Deal ngon ngất ngây – {name} giá hời siêu khủng",
+"Chương trình sốc: {name} giảm giá toàn sàn",
+"Cơn bão sale đổ bộ – {name} giá siêu rẻ",
+"Hàng hot {name} – giá cực ưu đãi chỉ trong hôm nay",
+"Cơ hội săn {name} chính hãng với giá cực lời",
+"Săn deal siêu tốc – {name} giảm đến không ngờ",
+"Mua {name} càng sớm, giá càng tốt",
+"Đại hạ giá toàn shop – {name} chính hãng siêu hot",
+"Chỉ còn vài suất ưu đãi cho {name}",
+"Mua ngay {name} – giá tốt bất ngờ đang chờ bạn",
+"Giảm giá sâu nhất tháng – {name} chính hãng siêu ưu đãi",
+"Săn deal vàng cho {name}, tiết kiệm cực lớn",
+"Đặc quyền hôm nay: {name} giảm giá cực hấp dẫn",
+"Giá ngon không tưởng – {name} chính hãng chỉ còn hôm nay",
+"Lướt thấy {name} là auto thả tim ❤️ – giá này mà không chốt thì hơi phí!",
+"Giá mềm như bánh flan 🍮 – {name} chính hãng đang chờ bạn rước!",
+"Đừng để {name} nằm giỏ quá lâu 😭 – sale xong là bay mất đó!",
+"Team săn sale đâu rồi, {name} đang xả hàng kìa 🔥",
+"Nghe nói ai chốt {name} hôm nay là hên cả tuần 😉",
+"Giảm giá sốc quá trời 😱 – {name} chính hãng rẻ như cho!",
+"Giá này không mua {name} là bỏ lỡ chân ái luôn á 😍",
+"Thề luôn, giá {name} này còn rẻ hơn ly trà sữa 🧋",
+"Chậm tay là out game 😤 – {name} chính hãng đang cháy hàng rồi!",
+"Ai chốt nhanh thì lời, ai chần chừ là tiếc 😆 – {name} siêu ưu đãi!",
+"Sale to bằng cái trời 🌤 – {name} chính hãng hạ giá cực mạnh!",
+"Deal ngon hơn người yêu cũ 💔 – {name} giá siêu hời luôn nha!",
+"Không tin nổi luôn 😱 – {name} giảm sâu hơn cả lòng đại dương!",
+"Cảnh báo: {name} đang hot, xem xong là auto muốn mua 😜",
+"Vừa đẹp, vừa rẻ, lại chính hãng – {name} chứ còn ai!",
+"Bấm vào xem thử thôi mà lỡ tay chốt {name} luôn 😅",
+"Mấy anh chị ơi, {name} giảm sốc quá, chậm tay là mất tiêu 🏃‍♀️",
+"Cảnh báo ví mỏng 💸 – {name} giá hời quá khó cưỡng!",
+"Mua {name} hôm nay, mai khỏi hối hận 😎",
+"Giảm giá thật hay mơ vậy trời 😍 – {name} chính hãng siêu rẻ luôn!",
+"Lướt Shopee thấy {name} giảm giá mà tim muốn rớt luôn 😍",
+"Ai đang on Shopee mà chưa chốt {name} là bỏ lỡ deal ngon nha 😜",
+"Mấy chị em ơi, Shopee báo tin vui nè – {name} đang sale siêu to khổng lồ 🎉",
+"Đang tám trên Shopee mà thấy giá {name} vậy là phải dừng tám để chốt đơn liền 🤭",
+"Hàng chính hãng {name} đang hot rần rần trên Shopee luôn đó 🔥",
+"Shopee réo tên bạn rồi kìa 😆 – {name} đang giảm giá cực hời!",
+"Coi chừng lướt Shopee xong auto nghèo vì {name} rẻ quá 😂",
+"Deal nóng hổi vừa thổi vừa mua 😍 – {name} chính hãng trên Shopee",
+"Bỏ qua {name} hôm nay, mai lên Shopee lại tiếc đứt ruột 😭",
+"Ai đang Shopee rảnh tay thì ghé liền, {name} đang sale shock kìa 🔥",
+"Báo động đỏ trên Shopee 🚨 – {name} giảm giá cực mạnh!",
+"Shopee hôm nay nhộn nhịp quá trời, {name} cháy đơn rồi kìa 💥",
+"Không nói nhiều, deal {name} này Shopee phải gọi là ‘đỉnh của chóp’ 🤩",
+"Tag ngay người yêu Shopee vào xem {name}, giá ngon quá nè 😆",
+"Shopee sáng nay toàn thấy người ta khoe chốt {name} 😭 mình chưa kịp mua!",
+"Shopee thông báo: {name} vừa cập bến sale siêu hot 🔥",
+"Cứ mở Shopee là thấy deal ngon – đặc biệt là {name} này luôn nha 💙",
+"Thời tiết nóng mà deal Shopee còn nóng hơn 🥵 – {name} chính hãng giảm cực sâu!",
+"Mấy bạn Shopee đừng ngủ quên, {name} đang cháy hàng rồi đó 🏃‍♀️",
+"Không đùa đâu nha, {name} đang là top trending Shopee luôn á 😍",
+"Trời ơi, hàng {name} em mới về, đẹp xuất sắc luôn 🥰 ai chốt trước em để riêng nè!",
+"Không dám nói quá chứ {name} lần này hot thiệt sự 🔥 chậm tay là hết hàng nha!",
+"Em nói thật, giá {name} này mà không mua là uổng lắm luôn á 😭",
+"Mấy chị ơi, {name} chính hãng em đang sale nè, giá hời quá trời luôn 😍",
+"Tay em run khi thấy giá {name} luôn 🥲 – quá rẻ, chốt nhanh kẻo hết!",
+"Còn đúng vài món {name} thôi đó nha 😭 ai thương thì chốt liền tay giúp em!",
+"Khách quen Shopee nhà em hôm nay ai cũng chốt {name}, còn chị chưa chốt là thiệt đó 😆",
+"Hàng xịn {name} mà giá thì dễ thương lắm nè 💕 nhắn em liền để em giữ cho nha!",
+"Em không nói nhiều, {name} giảm giá thật rồi nha 😱 ai tin nhắn đầu tiên là có deal tốt nhất!",
+"Ai hỏi hoài {name} đâu thì nay em báo tin vui nè 🎉 – hàng về full mẫu luôn!",
+"Chốt {name} sớm đi mấy chị, mai em hết hàng là tiếc lắm đó 😅",
+"Em nói thiệt, deal {name} này ngon hơn người yêu cũ 😜",
+"Shopee nhà em đang cháy đơn vì {name} đó nha, ai chưa chốt thì lẹ lên 💨",
+"Cả Shopee nhà em đang nhộn nhịp vì {name}, ai chưa có là lạc hậu liền 😆",
+"Hàng chính hãng {name}, giá em thương lắm 🥹 chốt sớm em free ship cho luôn!",
+"Mấy anh chị đừng lướt qua, {name} đang sale hời lắm á 😍",
+"Hôm nay em mood đẹp nên giảm thêm cho ai chốt {name} sớm nha 😘",
+"Chỉ còn vài chiếc {name} cuối cùng thôi đó 😭 – ai cần em giữ giùm liền!",
+"Em vừa khui thùng {name}, mùi hàng mới thơm phức luôn 😆 ai chốt thì em quay video gửi liền!",
+"Cảnh báo: {name} nhà em đang cháy đơn 🔥 – ai lỡ tay chậm là đợi chuyến sau luôn nha!",
+"Đừng lướt nữa 😤 – quay lại chốt {name} liền, kẻo mai hết em không cứu được đâu nha!",
+"Cảnh báo cháy đơn 🔥 – ai chưa chốt {name} là auto tiếc luôn á!",
+"Giá này mà không chốt là giận đó nha 😭 – em nói thiệt luôn á!",
+"Mấy anh chị ơi, {name} đang hot hòn họt nè 🔥 chốt nhanh kẻo trễ!",
+"Còn đúng 5 cái {name} thôi đó 😱 – em không dọa đâu, thật luôn á!",
+"Chốt liền tay đi, deal {name} này không lặp lại lần 2 đâu 😜",
+"Em không nói nhiều đâu, ai chốt sớm là lời to luôn 💰",
+"Mấy chị mà lăn tăn là mất liền á 😭 – {name} đang cháy hàng thật sự!",
+"Ai đọc tới đây mà chưa chốt {name} thì gan thiệt đó 😆",
+"Chốt lẹ đi nè, lát em khóa đơn rồi khỏi kêu em giữ nha 😏",
+"Thề luôn, ai chốt {name} hôm nay là lời gấp đôi mai luôn 😎",
+"Không chốt bây giờ, lát thấy 'hết hàng' lại khóc ròng đó 🥹",
+"Nhanh tay kẻo bay, {name} bên em chạy đơn như bay luôn 🚀",
+"Em đang gói hàng {name} mỏi tay luôn 😅 – ai chưa có thì chốt lẹ em giữ cho nha!",
+"Ai chốt đầu tiên em tặng thêm quà xịn luôn 🎁 – nhanh tay nào!",
+"Chốt liền đừng nghĩ nhiều – {name} hot vậy không mua thì tiếc đó 😍",
+"Đừng chờ mai, {name} hôm nay sale cực khủng 😭 – mai là giá khác liền!",
+"Inbox em liền tay nha 💬 – chậm là khỏi còn {name} mà chốt luôn á!",
+"Chốt lẹ giúp em, {name} này bán nhanh như bánh mì nóng luôn 🥐",
+"Chốt càng nhanh, giá càng mềm nha 😜 – {name} chính hãng xịn khỏi bàn!",
+"Còn đúng vài món {name} cuối cùng thôi nha 😭 – ai chưa chốt là mai khóc thật đó!",
+"Đang gói đơn mà tay run luôn 🫣 – {name} bán nhanh quá trời ơi!",
+"Mấy anh chị đừng lăn tăn nữa, {name} này mà hết em không biết tìm đâu ra luôn 😭",
+"Chốt lẹ kẻo hối hận, {name} bên em trôi nhanh hơn người yêu cũ 💨",
+"Thề luôn, deal {name} này không chốt là ngủ cũng thấy tiếc 😅",
+"Em cảnh báo trước rồi nha 😆 – {name} sắp cháy hàng thật sự đó!",
+"Ai đọc tới đây mà chưa nhắn em chốt {name} là gan to dữ luôn 😜",
+"Chốt lẹ đi mấy chị ơi, lát em off Shopee là hết sạch luôn đó 😭",
+"Giá này em mà không đăng sớm là bị khách la 😭 – {name} rẻ bất ngờ luôn!",
+"Mấy đơn {name} bay vèo vèo 🚀 – ai chưa chốt là trễ chuyến nha!",
+"Ai chốt nhanh em thương, em tặng thêm món nhỏ xinh luôn 🎁",
+"Đừng để em phải nhắn lại 'hết hàng rồi nha' 😢 – {name} sắp bay hết!",
+"Em nói nhỏ thôi 🤫 – {name} hôm nay sale bí mật, chốt nhanh mới kịp!",
+"Không nói nhiều, giá {name} này chỉ có hôm nay – mai là hết sạch 😭",
+"Ai chốt trước em ship trước nha 🚚 – chậm tay là phải đợi đợt sau luôn đó!",
+"Chốt liền tay đi mấy chị ơi 😍 – hàng xịn, giá rẻ, em nói thiệt luôn á!",
+"Đơn {name} chạy nhanh như tin đồn luôn 😆 – ai chưa chốt là mất liền nha!",
+"Inbox em lẹ kẻo trễ 💬 – {name} đang cháy hàng quá trời luôn!",
+"Giá này mà không chốt là em dỗi luôn á 😤",
+"Nhanh tay giúp em chốt đơn nha 😘 – {name} hôm nay hot quá trời luôn!"
+];
+
+const hashtagPool = [
+  "#KOLUytin",
+  "#HangMoiVe",
+  "#Shopxuhuong",
+  "#LuotVuiMuaLien",
+  "#VideohangTieudung",
+  "#VideohangDoisong",
+  "#VideohangGiadung",
+  "#VideohangMypham",
+  "#VideohangLamdep",
+  "#sandealcungkol",
+  "#KOLreview",
+  "#ShopeeVideo",
+  "#ShopeeCreator",
+  "#VideoReview",
+  "#SanSale",
+  "#DealHot",
+  "#GiaTot"
+];
+
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function randHashtags(n=3){
+  const pool=[...hashtagPool], out=[];
+  while(out.length<n && pool.length){
+    out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
+  return out.join(" ");
+}
+function generateCaption(name){
+  return rand(captionTemplates).replace("{name}",name) + " " + randHashtags(3);
+}
+
+/* ================= MOBILE SAFE COPY ================= */
+function copyToClipboard(text){
+  if(!text) return false;
+  try{
+    const ta=document.createElement("textarea");
+    ta.value=text;
+    ta.style.position="fixed";
+    ta.style.top="0";
+    ta.style.left="0";
+    ta.style.opacity="0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0,ta.value.length);
+    const ok=document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){
+    console.error("COPY FAIL",e);
+    return false;
+  }
+}
+
+/* ================= UI ================= */
+const rowsEl=document.getElementById("rows");
+const summary=document.getElementById("summary");
+const currentName=document.getElementById("currentName");
+const captionText=document.getElementById("captionText");
+
+function save(){
+  localStorage.setItem("posted",JSON.stringify(posted));
+  localStorage.setItem("history",JSON.stringify(history));
+}
+
+function updateSummary(){
+  summary.textContent=
+    "ĐÃ ĐĂNG "+
+    Object.keys(posted).filter(i=>posted[i]).length+
+    "/"+PRODUCTS.length+" SẢN PHẨM";
+}
+
+function render(){
+  rowsEl.innerHTML="";
+  const q=document.getElementById("search").value.toLowerCase();
+  PRODUCTS
+    .filter(p=>!q||p.name.toLowerCase().includes(q)||("#"+p.id)===q)
+    .forEach(p=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`
+        <td><div class="dot ${posted[p.id]?'posted':''}"></div></td>
+        <td>#${p.id}</td>
+        <td>${p.name}</td>
+        <td class="actions">
+          <button class="blue" onclick="show(${p.id})">Hiển thị</button>
+          <button class="blue" onclick="unmark(${p.id})">Đánh dấu chưa đăng</button>
+        </td>`;
+      rowsEl.appendChild(tr);
+    });
+}
+
+function show(id){
+  const p=PRODUCTS.find(x=>x.id===id);
+  current=id;
+  currentName.textContent="Sản phẩm "+id;
+  captionText.value=generateCaption(p.name);
+  history.unshift("Hiển thị SP "+id);
+  save();render();
+}
+
+function unmark(id){
+  posted[id]=false;
+  save();render();updateSummary();
+}
+
+/* ================= EVENTS ================= */
+document.getElementById("randomBtn").onclick=()=>{
+  const list=PRODUCTS.filter(p=>!posted[p.id]);
+  const src=list.length?list:PRODUCTS;
+  show(src[Math.floor(Math.random()*src.length)].id);
+};
+
+document.getElementById("copyVideo").onclick=()=>{
+  if(!current)return;
+  const p=PRODUCTS.find(x=>x.id===current);
+  copyToClipboard(p.drive);
+  posted[current]=true;
+  updateSummary();save();
+};
+
+document.getElementById("copyShopee").onclick=()=>{
+  if(!current)return;
+  copyToClipboard(PRODUCTS.find(p=>p.id===current).shopee);
+};
+
+document.getElementById("copyCaption").onclick=()=>{
+  if(!current)return;
+  const p=PRODUCTS.find(x=>x.id===current);
+  const cap=generateCaption(p.name);
+  captionText.value=cap;
+  copyToClipboard(cap);
+};
+
+document.getElementById("toggleCaption").onclick=()=>captionBox.classList.toggle("hidden");
+document.getElementById("toggleHistory").onclick=()=>historyBox.classList.toggle("hidden");
+document.getElementById("clearHistory").onclick=()=>{
+  history=[];posted={};
+  save();render();updateSummary();
+};
+
+document.getElementById("search").oninput=render;
+
+updateSummary();render();
+</script>
+
+</body>
+</html>
